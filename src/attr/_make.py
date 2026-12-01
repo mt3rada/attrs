@@ -378,6 +378,17 @@ def _collect_base_attrs_broken(cls, taken_attr_names):
     return base_attrs, base_attr_map
 
 
+def _resolve_default_aliases(attrs):
+    """
+    Give every attribute in *attrs* that has no alias its default alias.
+    """
+    for a in attrs:
+        if not a.alias:
+            # Evolve is very slow, so we hold our nose and do it dirty.
+            _OBJ_SETATTR.__get__(a)("alias", _default_init_alias_for(a.name))
+            _OBJ_SETATTR.__get__(a)("alias_is_default", True)
+
+
 def _transform_attrs(
     cls,
     these,
@@ -468,11 +479,7 @@ def _transform_attrs(
     # Resolve default field alias before executing field_transformer, so that
     # the transformer receives fully populated Attribute objects with usable
     # alias values.
-    for a in attrs:
-        if not a.alias:
-            # Evolve is very slow, so we hold our nose and do it dirty.
-            _OBJ_SETATTR.__get__(a)("alias", _default_init_alias_for(a.name))
-            _OBJ_SETATTR.__get__(a)("alias_is_default", True)
+    _resolve_default_aliases(attrs)
 
     if field_transformer is not None:
         attrs = tuple(field_transformer(cls, attrs))
@@ -493,10 +500,7 @@ def _transform_attrs(
 
     # Resolve default field alias for any new attributes that the
     # field_transformer may have added without setting an alias.
-    for a in attrs:
-        if not a.alias:
-            _OBJ_SETATTR.__get__(a)("alias", _default_init_alias_for(a.name))
-            _OBJ_SETATTR.__get__(a)("alias_is_default", True)
+    _resolve_default_aliases(attrs)
 
     # Create AttrsClass *after* applying the field_transformer since it may
     # add or remove attributes!
