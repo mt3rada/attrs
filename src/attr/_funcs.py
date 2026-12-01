@@ -227,6 +227,17 @@ def _asdict_anything(
     return rv
 
 
+def _is_nested_attrs_instance(value):
+    """
+    Return whether *value* is an *attrs* instance that `astuple` has to
+    recurse into.
+
+    The cheap check against the atomic types runs first, so `has` is only
+    called for values that might be *attrs* instances.
+    """
+    return type(value) not in _ATOMIC_TYPES and has(value.__class__)
+
+
 def astuple(
     inst,
     recurse=True,
@@ -301,8 +312,7 @@ def astuple(
                             tuple_factory=tuple_factory,
                             retain_collection_types=retain,
                         )
-                        if type(item) not in _ATOMIC_TYPES
-                        and has(item.__class__)
+                        if _is_nested_attrs_instance(item)
                         else item
                     )
                     for item in v
@@ -327,8 +337,7 @@ def astuple(
                                     tuple_factory=tuple_factory,
                                     retain_collection_types=retain,
                                 )
-                                if type(dict_key) not in _ATOMIC_TYPES
-                                and has(dict_key.__class__)
+                                if _is_nested_attrs_instance(dict_key)
                                 else dict_key
                             ),
                             (
@@ -337,8 +346,7 @@ def astuple(
                                     tuple_factory=tuple_factory,
                                     retain_collection_types=retain,
                                 )
-                                if type(dict_value) not in _ATOMIC_TYPES
-                                and has(dict_value.__class__)
+                                if _is_nested_attrs_instance(dict_value)
                                 else dict_value
                             ),
                         )
