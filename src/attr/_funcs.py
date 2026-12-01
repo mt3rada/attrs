@@ -270,7 +270,7 @@ def astuple(
     ..  versionadded:: 16.2.0
     """
     attrs = fields(inst.__class__)
-    rv = []
+    values = []
     retain = retain_collection_types  # Very long. :/
     for a in attrs:
         v = getattr(inst, a.name)
@@ -279,9 +279,9 @@ def astuple(
         value_type = type(v)
         if recurse is True:
             if value_type in _ATOMIC_TYPES:
-                rv.append(v)
+                values.append(v)
             elif has(value_type):
-                rv.append(
+                values.append(
                     astuple(
                         v,
                         recurse=True,
@@ -291,64 +291,66 @@ def astuple(
                     )
                 )
             elif issubclass(value_type, (tuple, list, set, frozenset)):
-                cf = v.__class__ if retain is True else list
+                collection_type = v.__class__ if retain is True else list
                 items = [
                     (
                         astuple(
-                            j,
+                            item,
                             recurse=True,
                             filter=filter,
                             tuple_factory=tuple_factory,
                             retain_collection_types=retain,
                         )
-                        if type(j) not in _ATOMIC_TYPES and has(j.__class__)
-                        else j
+                        if type(item) not in _ATOMIC_TYPES
+                        and has(item.__class__)
+                        else item
                     )
-                    for j in v
+                    for item in v
                 ]
                 try:
-                    rv.append(cf(items))
+                    values.append(collection_type(items))
                 except TypeError:
-                    if not issubclass(cf, tuple):
+                    if not issubclass(collection_type, tuple):
                         raise
-                    # Workaround for TypeError: cf.__new__() missing 1 required
-                    # positional argument (which appears, for a namedturle)
-                    rv.append(cf(*items))
+                    # Workaround for TypeError: collection_type.__new__()
+                    # missing 1 required positional argument (which appears,
+                    # for a namedturle)
+                    values.append(collection_type(*items))
             elif issubclass(value_type, dict):
-                df = value_type if retain is True else dict
-                rv.append(
-                    df(
+                dict_type = value_type if retain is True else dict
+                values.append(
+                    dict_type(
                         (
                             (
                                 astuple(
-                                    kk,
+                                    dict_key,
                                     tuple_factory=tuple_factory,
                                     retain_collection_types=retain,
                                 )
-                                if type(kk) not in _ATOMIC_TYPES
-                                and has(kk.__class__)
-                                else kk
+                                if type(dict_key) not in _ATOMIC_TYPES
+                                and has(dict_key.__class__)
+                                else dict_key
                             ),
                             (
                                 astuple(
-                                    vv,
+                                    dict_value,
                                     tuple_factory=tuple_factory,
                                     retain_collection_types=retain,
                                 )
-                                if type(vv) not in _ATOMIC_TYPES
-                                and has(vv.__class__)
-                                else vv
+                                if type(dict_value) not in _ATOMIC_TYPES
+                                and has(dict_value.__class__)
+                                else dict_value
                             ),
                         )
-                        for kk, vv in v.items()
+                        for dict_key, dict_value in v.items()
                     )
                 )
             else:
-                rv.append(v)
+                values.append(v)
         else:
-            rv.append(v)
+            values.append(v)
 
-    return rv if tuple_factory is list else tuple_factory(rv)
+    return values if tuple_factory is list else tuple_factory(values)
 
 
 def has(cls):
