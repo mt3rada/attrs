@@ -746,13 +746,20 @@ class _ClassBuilder:
 
                 if has_validator and has_converter:
                     break
+            nothing_to_validate_or_convert = (
+                self._on_setattr == _DEFAULT_ON_SETATTR
+                and not (has_validator or has_converter)
+            )
+            nothing_to_validate = (
+                self._on_setattr == setters.validate and not has_validator
+            )
+            nothing_to_convert = (
+                self._on_setattr == setters.convert and not has_converter
+            )
             if (
-                (
-                    self._on_setattr == _DEFAULT_ON_SETATTR
-                    and not (has_validator or has_converter)
-                )
-                or (self._on_setattr == setters.validate and not has_validator)
-                or (self._on_setattr == setters.convert and not has_converter)
+                nothing_to_validate_or_convert
+                or nothing_to_validate
+                or nothing_to_convert
             ):
                 # If class-level on_setattr is set to convert + validate, but
                 # there's no field to convert or validate, pretend like there's
