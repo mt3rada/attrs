@@ -141,6 +141,39 @@ For instance, it allows you to define [special handling of NumPy arrays for equa
 For more details, please refer to our [comparison page](https://www.attrs.org/en/stable/why.html#data-classes), but generally speaking, we are more likely to commit crimes against nature to make things work that one would expect to work, but that are quite complicated in practice.
 
 
+## Compiling from Sources and Running the Tests
+
+[Git](https://git-scm.com/) and [*uv*](https://docs.astral.sh/uv/getting-started/installation/) are required.
+*uv* takes care of downloading a suitable version of Python and locked dependencies on its own, hence there is no need to install anything else before:
+
+```console
+$ git clone https://github.com/mt3rada/attrs.git
+$ cd attrs
+$ git checkout a2-refactoring
+$ uv run --python 3.14 --group tests pytest -n auto
+$ uv build
+```
+
+The fourth command will run all the tests and the last command will compile the package and put the resulting sdist and wheel into the `dist/` directory.
+
+With no *uv*, you will have to use Python 3.10 or above and a virtual environment:
+
+```console
+$ python -m venv .venv
+$ source .venv/bin/activate   # On Windows: .venv\Scripts\activate
+$ pip install -e . pytest pytest-xdist hypothesis pympler
+$ pytest -n auto
+```
+
+Some things to note:
+
+- *attrs* gets its version number from the Git tags, so use Git to check out the repository rather than a ZIP file.
+  In absence of the tags, three tests in `tests/test_packaging.py` would fail.
+- `tests/test_pyright.py` test will only run if `pyright` is in your `PATH`.
+  Output from this test matches Python 3.14, so either run it on 3.14 or do not install pyright.
+- [Contributing Guidelines](https://github.com/python-attrs/attrs/blob/main/.github/CONTRIBUTING.md) document how to lint, build documentation, and test all supported Python versions using *tox*.
+
+
 ## Project Information
 
 - [**Changelog**](https://www.attrs.org/en/stable/changelog.html)
